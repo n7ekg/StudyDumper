@@ -5,11 +5,12 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
 {
     SCInputRef DumpSwitch = sc.Input[0];
     SCInputRef AlertsOnly = sc.Input[1];
-    SCInputRef AIOutput = sc.Input[2];
+    SCInputRef UnstarHidden = sc.Input[2];
+    SCInputRef AIOutput = sc.Input[3];
 
     if (sc.SetDefaults)
     {
-        sc.GraphName = "Dump Chart Studies To File";
+        sc.GraphName = "Dump Chart Studies To File v2";
         sc.GraphRegion = 0;
         sc.HideStudy = 1;
 
@@ -20,6 +21,9 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
 
         AlertsOnly.Name = "Studies With Alert Conditions";
         AlertsOnly.SetYesNo(false);
+
+        UnstarHidden.Name = "Unstar Hidden Studies";
+        UnstarHidden.SetYesNo(false);
 
         AIOutput.Name = "Generate AI-Compatible Output";
         AIOutput.SetYesNo(false);
@@ -51,6 +55,8 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
     FullPath += "\\";
 
     FullPath += FileName;
+    
+    char NewStudyName[255];
 
     // ---------------------------------------------------------
     // Open file
@@ -102,6 +108,25 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
 
             SCString StudyName = sc.GetStudyNameFromChart(sc.ChartNumber, StudyID);
 
+            if (UnstarHidden.GetYesNo())
+            {
+                if ((StudyName[0] == '*' || StudyName[0] == '-') && StudyName[1] != '*')
+                {
+                    strcpy(NewStudyName,StudyName);
+                    
+                    if (sc.GetStudyVisibilityState(StudyID) == 0)
+                    {
+                        NewStudyName[0] = '-';
+                        sc.SetChartStudyShortName(sc.ChartNumber, StudyID, NewStudyName);
+                    }
+                    else
+                    {
+                        NewStudyName[0] = '*';
+                        sc.SetChartStudyShortName(sc.ChartNumber, StudyID, NewStudyName);
+                    }
+                }
+            }
+
             OutFile << "------------------------------------\n";
 
             OutFile << "Study Index: " << StudyIndex << "\n";
@@ -114,7 +139,7 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
             OutFile << "\n";
 
             OutFile << "Study ID: " << StudyID << "\n\n";
-
+            
             // -----------------------------------------------------
             // Internal identifier
             // -----------------------------------------------------
@@ -185,6 +210,26 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
             // -----------------------------------------------------
 
             SCString StudyName = sc.GetStudyNameFromChart(sc.ChartNumber, StudyID);
+
+            if (UnstarHidden.GetYesNo())
+            {
+                if ((StudyName[0] == '*' || StudyName[0] == '-') && StudyName[1] != '*')
+                {
+                    strcpy(NewStudyName,StudyName);
+                    
+                    if (sc.GetStudyVisibilityState(StudyID) == 0)
+                    {
+                        NewStudyName[0] = '-';
+                        sc.SetChartStudyShortName(sc.ChartNumber, StudyID, NewStudyName);
+                    }
+                    else
+                    {
+                        NewStudyName[0] = '*';
+                        sc.SetChartStudyShortName(sc.ChartNumber, StudyID, NewStudyName);
+                    }
+                }
+            }
+
             if (StudyName[0] == '*' && StudyName[1] != '*')
             {
                 OutFile << "Study ID: " << StudyID << "\t";
@@ -207,6 +252,10 @@ SCDLLName("Study Dumper") SCSFExport scsf_DumpChartStudiesToFile(SCStudyInterfac
             }
         }
         OutFile << "\n";
+
+        OutFile << "Translate the following alert condition code into English:";
+
+        OutFile << "\n\n";
     }
 
     OutFile.close();
